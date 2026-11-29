@@ -122,11 +122,11 @@
                ; Sleeps are weird: the thread is busy, but we don't put
                ; anything in the history.
                :sleep
-               (let [complete (assoc invoke :time (+ (:time invoke)
-                                                     (:value invoke)))
+               (let [complete (assoc invoke :time
+                                     (+ (:time invoke)
+                                        (gen/secs->nanos (:value invoke))))
                      in-flight (sort-by :time (conj in-flight complete))]
-                 (recur ops in-flight gen'
-                        (ctx/free-thread ctx' (:time ctx') thread)))))
+                 (recur ops in-flight gen' ctx'))))
 
            ; We need to complete something before we can apply the next
            ; invocation.

@@ -460,6 +460,30 @@
            (map :f)
            (= [:a :b]))))
 
+(deftest sleep-test
+  (let [ctx (n+nemesis-context 1)]
+    (testing "sleep's duration is in seconds"
+      (is (= [[:a 0] [:b 3000000010]]
+             (->> (gen/clients [{:f :a} (gen/sleep 3) {:f :b}])
+                  (gen.test/perfect ctx)
+                  (map (juxt :f :time))))))
+
+    (testing "a sleeping thread takes no other op until the sleep ends"
+      (is (= [[:slow :invoke 1000000000]
+              [:slow :ok     6000000000]
+              [:next :invoke 6000000000]
+              [:next :ok     6000000010]]
+             (->> (gen.test/simulate
+                    ctx
+                    (gen/clients [(gen/sleep 1) {:f :slow} {:f :next}])
+                    (fn [_ invoke]
+                      (-> invoke
+                          (assoc :type :ok)
+                          (update :time + (if (= :slow (:f invoke))
+                                            5000000000
+                                            10)))))
+                  (map (juxt :f :type :time))))))))
+
 (deftest mix-test
   (testing "nil passthrough"
     (is (nil? (gen/mix [nil nil]))))
